@@ -2,7 +2,7 @@
 // or more contributor license agreements. Licensed under the Elastic License 2.0;
 // you may not use this file except in compliance with the Elastic License 2.0.
 
-// Package cpulimit models the state of the CPU cap shared by the agent and its components.
+// Package cpulimit enforces the CPU cap shared by the agent and its components and reports its state.
 package cpulimit
 
 import (
@@ -15,8 +15,8 @@ type State string
 const (
 	// StateDisabled means no cap is requested and no agent quota is being removed.
 	StateDisabled State = "disabled"
-	// StatePending means the first check or a change of the cap is waiting or in progress, or an agent quota is being
-	// removed.
+	// StatePending means the first check or a change of the cap is waiting or in progress, or the first attempt to
+	// remove an agent quota is in progress. A failed removal shows StateDegraded while it is retried.
 	StatePending State = "pending"
 	// StateApplied means the requested cap is set and verified. A lower quota from outside the agent may still govern.
 	StateApplied State = "applied"
@@ -30,13 +30,23 @@ const (
 type QuotaKind string
 
 const (
-	// QuotaUnknown means the quota was not checked yet, or it could not be read. It is the zero value.
+	// QuotaUnknown means the quota was not checked yet, it could not be read, or the cap is off and no agent quota is
+	// being removed. It is the zero value.
 	QuotaUnknown QuotaKind = ""
 	// QuotaNone means a check confirmed that no quota is set.
 	QuotaNone QuotaKind = "none"
 	// QuotaSet means a check found a quota. Quota.CPUs holds its value.
 	QuotaSet QuotaKind = "set"
 )
+
+// Name returns the text used when the kind is shown to users or sent to other systems: "unknown" for QuotaUnknown,
+// and the kind value otherwise.
+func (k QuotaKind) Name() string {
+	if k == QuotaUnknown {
+		return "unknown"
+	}
+	return string(k)
+}
 
 // Quota is the CPU quota observed in the operating system.
 type Quota struct {
@@ -50,12 +60,16 @@ type Snapshot struct {
 	State State
 	// Configured is the accepted CPU setting.
 	Configured limits.CPULimit
-	// EffectiveCPUs is the requested number of CPUs after the floor. It is 0 when the cap is off.
+	// EffectiveCPUs is the requested number of CPUs after the floor.
+	// It is 0 when the cap is off or when the CPU count was never read.
 	EffectiveCPUs float64
-	// ActiveQuota is the quota observed in the operating system.
+	// ActiveQuota is the quota observed in the operating system. With the cap off, it is unknown, except while an agent
+	// quota is being removed: then it is the quota found by the last check.
 	ActiveQuota Quota
-	// Err is the unresolved failure, if any.
+	// Err is the unresolved unexpected failure, if any. It is nil when State is StateUnsupported.
 	Err error
+	// Reason tells why enforcement is unavailable on this host. It is set only when State is StateUnsupported.
+	Reason string
 }
 
 // StateInput holds the facts DeriveState uses to choose the State.
@@ -67,7 +81,8 @@ type StateInput struct {
 	// Failed is true while an unexpected failure remains unresolved.
 	Failed bool
 	// Changing is true while a check or a change is waiting or running.
-	// Until the first check ends, the caller keeps it true; otherwise a cap that was never checked reports StateApplied.
+	// When a cap is requested, the caller keeps it true until the first check ends; otherwise a cap that was never
+	// checked reports StateApplied.
 	Changing bool
 	// Unsupported is true when enforcement is unavailable on this host by design.
 	Unsupported bool
