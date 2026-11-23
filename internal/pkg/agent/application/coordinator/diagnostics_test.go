@@ -20,6 +20,7 @@ import (
 	"github.com/elastic/elastic-agent-client/v7/pkg/proto"
 	"github.com/elastic/go-sysinfo/types"
 
+	"github.com/elastic/elastic-agent/internal/pkg/agent/application/cpulimit"
 	"github.com/elastic/elastic-agent/internal/pkg/agent/application/info"
 	"github.com/elastic/elastic-agent/internal/pkg/agent/configuration"
 	"github.com/elastic/elastic-agent/internal/pkg/agent/transpiler"
@@ -624,6 +625,13 @@ func TestDiagnosticState(t *testing.T) {
 				RetryUntil:      &now,
 			},
 		},
+		CPULimit: &cpulimit.Snapshot{
+			State:         cpulimit.StateDegraded,
+			Configured:    cpuLimitPercent(t, 50),
+			EffectiveCPUs: 4,
+			ActiveQuota:   cpulimit.Quota{Kind: cpulimit.QuotaSet, CPUs: 2},
+			Err:           errors.New("quota mismatch"),
+		},
 	}
 
 	expected := fmt.Sprintf(`
@@ -653,6 +661,13 @@ upgrade_details:
     scheduled_at: %s
     download_rate: 123.56
     retry_until: %s
+cpu_limit:
+  state: degraded
+  configured_percent: 50
+  effective_cpus: 4
+  active_quota: set
+  active_quota_cpus: 2
+  error: quota mismatch
 `, now.Format(time.RFC3339Nano), now.Format(time.RFC3339Nano))
 
 	coord := &Coordinator{
@@ -666,6 +681,28 @@ upgrade_details:
 
 	result := hook.Hook(context.Background())
 	assert.YAMLEq(t, expected, string(result), "state diagnostic returned unexpected value")
+}
+
+func TestDiagnosticStateCPULimitDisabled(t *testing.T) {
+	coord := &Coordinator{
+		stateBroadcaster: broadcaster.New(State{CPULimit: &cpulimit.Snapshot{State: cpulimit.StateDisabled}}, 0, 0),
+	}
+
+	hook, ok := diagnosticHooksMap(coord)["state"]
+	require.True(t, ok, "diagnostic hooks should have an entry for state")
+
+	var output struct {
+		CPULimit yaml.Node `yaml:"cpu_limit"`
+	}
+	require.NoError(t, yaml.Unmarshal(hook.Hook(context.Background()), &output))
+	section, err := yaml.Marshal(&output.CPULimit)
+	require.NoError(t, err)
+	assert.YAMLEq(t, `
+state: disabled
+configured_percent: 0
+effective_cpus: 0
+active_quota: unknown
+`, string(section))
 }
 
 func TestDiagnosticStateForAPM(t *testing.T) {
