@@ -242,9 +242,7 @@ func BenchmarkBuildMergedConfig(b *testing.B) {
 // TestBuildMergedConfigAgentMetadataProcessor verifies that the agent metadata processor is added to logs pipelines
 // from the collector config, but not to the pipelines of beat receivers, which set the agent metadata themselves.
 func TestBuildMergedConfigAgentMetadataProcessor(t *testing.T) {
-	topPath := paths.Top()
-	paths.SetTop(t.TempDir())
-	t.Cleanup(func() { paths.SetTop(topPath) })
+	pathstest.SetTop(t, t.TempDir())
 
 	m := &OTelManager{
 		healthCheckExtComponentID: "healthcheckv2/test",
