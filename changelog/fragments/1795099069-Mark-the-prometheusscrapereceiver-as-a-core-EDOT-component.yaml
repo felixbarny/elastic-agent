@@ -8,29 +8,15 @@
 # - security: impacts on the security of a product or a user’s deployment.
 # - upgrade: important information for someone upgrading from a prior version
 # - other: does not fit into any of the other categories
-kind: breaking-change
+kind: feature
 
 # Change summary; a 80ish characters long description of the change.
-summary: HTTP client and server settings in the EDOT Collector no longer accept the deprecated keep-alive settings
+summary: Mark the prometheusscrapereceiver as a core EDOT component
 
 # Long description; in case the summary is not enough to describe the change
 # this field accommodate a description without length limits.
 # NOTE: This field will be rendered only for breaking-change and known-issue kinds at the moment.
-description: |
-  OTel Collector v0.165.0 removed the deprecated top-level keep-alive settings from the shared HTTP
-  configuration used by HTTP-based receivers, exporters and extensions:
-  `idle_conn_timeout`, `max_idle_conns`, `max_idle_conns_per_host` and `disable_keep_alives` for HTTP clients,
-  and `idle_timeout` and `keep_alives_enabled` for HTTP servers.
-  See https://github.com/open-telemetry/opentelemetry-collector/pull/15973
-
-# REQUIRED for breaking-change, deprecation, known-issue
-impact: |
-  An EDOT Collector configuration that sets any of the removed settings fails to load, and the Collector does not start.
-
-# REQUIRED for breaking-change, deprecation, known-issue
-action: |
-  Move `idle_conn_timeout`, `max_idle_conns`, `max_idle_conns_per_host` and `idle_timeout` into the `keepalive` section
-  of the same HTTP settings, for example `keepalive::idle_conn_timeout`. Remove `disable_keep_alives` and `keep_alives_enabled`.
+#description:
 
 # Affected component; usually one of "elastic-agent", "fleet-server", "filebeat", "metricbeat", "auditbeat", "all", etc.
 component: elastic-agent
