@@ -5,7 +5,7 @@ go 1.26.11
 replace github.com/elastic/elastic-agent => ../../
 
 require (
-	github.com/elastic/beats/v7 v7.0.0-alpha2.0.20261123151532-85a0ed9cce81
+	github.com/elastic/beats/v7 v7.0.0-alpha2.0.20261125201213-e94a67818994
 	github.com/elastic/elastic-agent v0.0.0-00010101000000-000000000000
 	github.com/elastic/opentelemetry-collector-components/connector/elasticapmconnector v0.81.0
 	github.com/elastic/opentelemetry-collector-components/extension/apikeyauthextension v0.81.0
@@ -71,6 +71,7 @@ require (
 	github.com/elastic/elastic-agent-libs v0.47.0 // indirect
 	github.com/elastic/lumberjack v0.0.0-20260715013204-c5b60bbeaaab // indirect
 	github.com/elastic/opentelemetry-collector-components/internal/elasticattr v0.81.0 // indirect
+	github.com/elazarl/goproxy v1.7.2 // indirect
 	github.com/felixge/fgprof v0.9.5 // indirect
 	github.com/go-openapi/swag/cmdutils v0.29.2 // indirect
 	github.com/go-openapi/swag/conv v0.29.2 // indirect
